@@ -4,15 +4,37 @@ from databricks_agent.integrations.databricks.sql_client import DatabricksSQLCli
 # Pre-written SELECT text for each use case. None until the warehouse query is pasted in.
 # Every query must be read-only and bind the confirmed part number as the only ? parameter.
 FIXED_QUERIES: dict[str, str | None] = {
-    "bom_explosion": None,
-    "customer_impact": None,
-    "model_impact": None,
-    "component_impact": None,
-    "supplier_impact": None,
+    "bom_explosion": "SELECT 'You run the bom_explosion testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
+    "customer_impact": "SELECT 'You run the customer_impact testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
+    "model_impact": "SELECT 'You run the model_impact testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
+    "component_impact": "SELECT 'You run the component_impact testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
+    "supplier_impact": "SELECT 'You run the supplier_impact testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
 }
+
+from dotenv import load_dotenv
+import os
+from databricks import sql
+
+load_dotenv()
+
+DATABRICKS_HOST = os.environ.get("DATABRICKS_HOST")
+DATABRICKS_HTTP_PATH = os.environ.get("DATABRICKS_HTTP_PATH")
+DATABRICKS_TOKEN = os.environ.get("DATABRICKS_TOKEN")
+
+
+
 
 
 def run_fixed_query(state: AgentState) -> dict:
+    # Start sql server
+    print("Running fixed query...")
+    connection = sql.connect(
+                            server_hostname = DATABRICKS_HOST,
+                            http_path = DATABRICKS_HTTP_PATH,
+                            access_token = DATABRICKS_TOKEN)
+
+    cursor = connection.cursor()
+
     usecase = state.get("usecase")
     part_number = state.get("part_number")
     part_type = state.get("part_type")
@@ -41,10 +63,12 @@ def run_fixed_query(state: AgentState) -> dict:
         }
 
     try:
-        results = DatabricksSQLClient().execute_read(
-            query=query,
-            parameters=[part_number],
-        )
+        cursor.execute(query)
+        results = cursor.fetchall()
+        cursor.close()
+        connection.close()
+
+
     except Exception as exc:  # noqa: BLE001 — query failures become an answer
         return {
             "query_results": [],
@@ -59,3 +83,4 @@ def run_fixed_query(state: AgentState) -> dict:
         "query_results": results,
         "error": None,
     }
+    
