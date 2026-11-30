@@ -5,7 +5,7 @@ from databricks_agent.config.settings import get_settings
 from databricks_agent.integrations.databricks.sql_client import DatabricksSQLClient
 
 # Change these three names to the item master in the warehouse.
-ITEM_TABLE = "item_master"
+ITEM_TABLE = "scm_dev.playground_area.bom_synthetic_powerbi"
 ITEM_ID_COLUMN = "item_id"
 ITEM_TYPE_COLUMN = "item_type"
 

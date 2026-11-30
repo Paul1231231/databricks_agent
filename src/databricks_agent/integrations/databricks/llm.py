@@ -3,7 +3,7 @@ import os
 
 client = OpenAI(
   api_key=os.environ.get("DATABRICKS_TOKEN"),
-  base_url="https://adb-4227358389530592.12.azuredatabricks.net/ai-gateway/mlflow/v1",
+  base_url=os.environ.get("DATABRICKS_LLM_ENDPOINT"),
 )
 
 response = client.responses.create(
