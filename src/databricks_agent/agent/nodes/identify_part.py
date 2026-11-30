@@ -4,6 +4,9 @@ from pydantic import BaseModel, Field
 
 from databricks_agent.agent.graph.state import AgentState, PartType
 
+from dotenv import load_dotenv
+
+load_dotenv()
 
 class PartIdentification(BaseModel):
     part_number: str | None = Field(
@@ -43,11 +46,17 @@ assembly (built assembly), or unknown.
 Use the question only as context. Do not change the part number.
 """
 
+from openai import OpenAI
+import os
+
+client = OpenAI(
+  api_key=os.environ.get("DATABRICKS_TOKEN"),
+  base_url=os.environ.get("DATABRICKS_LLM_ENDPOINT"),
+)
 
 def identify_part(state: AgentState) -> dict:
     question = state["question"]
     retyped = (state.get("retyped_part_number") or "").strip()
-
     if retyped:
         return {
             "part_number": retyped,
@@ -63,7 +72,7 @@ def identify_part(state: AgentState) -> dict:
         }
 
     try:
-        decision = _extract(question)
+        decision = _extract(question, PartIdentification)
     except Exception as exc:  # noqa: BLE001 — model failures become an answer
         return {
             "part_number": None,
@@ -95,25 +104,31 @@ def identify_part(state: AgentState) -> dict:
     }
 
 
-def _extract(question: str) -> PartIdentification:
-    model = _structured_model(PartIdentification)
-    decision = model.invoke(
-        [
+def _extract(question: str, schema: type[BaseModel]) -> PartIdentification:
+    print('Extracting')
+    decision = client.chat.completions.parse(
+        model="system.ai.gpt-oss-120b",
+        timeout=60,
+        messages=[
             {"role": "system", "content": EXTRACT_PROMPT},
             {"role": "user", "content": question},
-        ]
+        ],
+        response_format=schema,
     )
-    if not isinstance(decision, PartIdentification):
+    parsed = decision.choices[0].message.parsed
+    print(parsed)
+    if not isinstance(parsed, PartIdentification):
         raise TypeError("Part identification did not return the expected schema.")
-    return decision
+    return parsed
 
 
-def _guess_type(question: str, part_number: str) -> PartType | None:
+def _guess_type(question: str, part_number: str, schema: type[BaseModel]) -> PartType | None:
     """Classify a number the user just typed. A model failure leaves the type to the database."""
     try:
-        model = _structured_model(PartTypeGuess)
-        decision = model.invoke(
-            [
+        decision = client.chat.completions.parse(
+            model="system.ai.gpt-oss-120b",
+            timeout=60,
+            messages=[
                 {"role": "system", "content": CLASSIFY_PROMPT},
                 {
                     "role": "user",
@@ -121,21 +136,15 @@ def _guess_type(question: str, part_number: str) -> PartType | None:
                         f"Part number: {part_number}\n\nQuestion:\n{question}"
                     ),
                 },
-            ]
+            ],
+            response_format=schema,
         )
     except Exception:  # noqa: BLE001 — type guess is optional on a retyped number
         return None
-
-    if not isinstance(decision, PartTypeGuess):
+    parsed = decision.choices[0].message.parsed
+    if not isinstance(parsed, PartTypeGuess):
         return None
-    return _known_type(decision.part_type)
-
-
-def _structured_model(schema: type[BaseModel]):
-    from databricks_agent.integrations.databricks.llm import create_chat_model
-
-    return create_chat_model().with_structured_output(schema)
-
+    return _known_type(parsed.part_type)
 
 def _known_type(value: str) -> PartType | None:
     if value in {"assembly", "component", "model"}:

@@ -33,9 +33,18 @@ def route_after_usecase(state: AgentState) -> str:
     if state.get("usecase") and not state.get("error"):
         return "run_fixed_query"
     return "compose_answer"
+# We focus on running query first
+import argparse
 
+parser = argparse.ArgumentParser()
+parser.add_argument(
+    "--skip-check-typo",
+    action="store_true"
+)
 
-def build_workflow():
+args = parser.parse_args()
+
+def build_workflow(skip_check_typo: bool = False):
     builder = StateGraph(AgentState)
 
     builder.add_node("identify_part", identify_part)
@@ -45,46 +54,53 @@ def build_workflow():
     builder.add_node("run_fixed_query", run_fixed_query)
     builder.add_node("compose_answer", compose_answer)
 
-    builder.add_edge(START, "identify_part")
+    # Choose entry point
+    if skip_check_typo:
+        builder.add_edge(START, "identify_part")
+        builder.add_edge("identify_part", "match_usecase")
+    else:
+        builder.add_edge(START, "identify_part")
 
-    builder.add_conditional_edges(
-        "identify_part",
-        route_after_identify,
-        {
-            "check_part_exists": "check_part_exists",
-            "compose_answer": "compose_answer",
-        },
-    )
-    builder.add_conditional_edges(
-        "check_part_exists",
-        route_after_exists,
-        {
-            "match_usecase": "match_usecase",
-            "suggest_part": "suggest_part",
-            "compose_answer": "compose_answer",
-        },
-    )
-    builder.add_conditional_edges(
-        "suggest_part",
-        route_after_suggest,
-        {
-            "identify_part": "identify_part",
-            "compose_answer": "compose_answer",
-        },
-    )
-    builder.add_conditional_edges(
-        "match_usecase",
-        route_after_usecase,
-        {
-            "run_fixed_query": "run_fixed_query",
-            "compose_answer": "compose_answer",
-        },
-    )
-
+        builder.add_conditional_edges(
+            "identify_part",
+            route_after_identify,
+            {
+                "check_part_exists": "check_part_exists",
+                "compose_answer": "compose_answer",
+            },
+        )
+        builder.add_conditional_edges(
+            "check_part_exists",
+            route_after_exists,
+            {
+                "match_usecase": "match_usecase",
+                "suggest_part": "suggest_part",
+                "compose_answer": "compose_answer",
+            },
+        )
+        builder.add_conditional_edges(
+            "suggest_part",
+            route_after_suggest,
+            {
+                "identify_part": "identify_part",
+                "compose_answer": "compose_answer",
+            },
+        )
+        builder.add_conditional_edges(
+            "match_usecase",
+            route_after_usecase,
+            {
+                "run_fixed_query": "run_fixed_query",
+                "compose_answer": "compose_answer",
+            },
+        )
+    builder.add_edge("match_usecase", "run_fixed_query")
     builder.add_edge("run_fixed_query", "compose_answer")
     builder.add_edge("compose_answer", END)
 
     return builder.compile()
 
 
-workflow = build_workflow()
+workflow = build_workflow(
+    skip_check_typo=args.skip_check_typo
+)

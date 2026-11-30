@@ -2,8 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from agent.graph.state import AgentState
-from integrations.databricks.llm import create_chat_model
+from databricks_agent.agent.graph.state import AgentState
+from databricks_agent.integrations.databricks.llm import create_chat_model
 
 
 class RouteDecision(BaseModel):
