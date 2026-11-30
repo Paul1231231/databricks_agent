@@ -31,6 +31,16 @@ USECASE_DESCRIPTIONS: dict[Usecase, str] = {
 }
 
 
+from dotenv import load_dotenv
+load_dotenv()
+from openai import OpenAI
+import os
+
+client = OpenAI(
+  api_key=os.environ.get("DATABRICKS_TOKEN"),
+  base_url=os.environ.get("DATABRICKS_LLM_ENDPOINT"),
+)
+
 def match_usecase(state: AgentState) -> dict:
     part_type = state.get("part_type")
     part_number = state.get("part_number") or "this part"
@@ -67,8 +77,7 @@ def match_usecase(state: AgentState) -> dict:
 
 
 def _choose(question: str, part_number: str, part_type: str, allowed: tuple[Usecase, ...]):
-    from databricks_agent.integrations.databricks.llm import create_chat_model
-
+    print('Identifying Use cases')
     listed = "\n".join(
         f"- {name}: {USECASE_DESCRIPTIONS[name]}" for name in allowed
     )
@@ -82,16 +91,20 @@ The only allowed queries are:
 Choose unsupported when none of them answer the question.
 Do not invent a query outside that list.
 """
-    model = create_chat_model().with_structured_output(UsecaseDecision)
-    decision = model.invoke(
-        [
+    decision = client.chat.completions.parse(
+        model="system.ai.gpt-oss-120b",
+        timeout=60,
+        messages=[
             {"role": "system", "content": prompt},
             {"role": "user", "content": question},
-        ]
+        ],
+        response_format=UsecaseDecision
     )
-    if not isinstance(decision, UsecaseDecision):
+    parsed = decision.choices[0].message.parsed
+    print(parsed)
+    if not isinstance(parsed, UsecaseDecision):
         raise TypeError("Use-case matching did not return the expected schema.")
-    return decision
+    return parsed
 
 
 def _unsupported_message(
