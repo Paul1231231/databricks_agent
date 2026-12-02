@@ -72,9 +72,9 @@ def lookup_part(part_number: str, part_type: str) -> list[PartType] | None:
     WHERE LOWER(name) = LOWER({part_number})
     """
     connection = sql.connect(
-        server_hostname=get_settings().databricks_server_hostname,
+        server_hostname=get_settings().databricks_host,
         http_path=get_settings().databricks_http_path,
-        access_token=get_settings().databricks_access_token,
+        access_token=get_settings().databricks_token,
     )
     cursor = connection.cursor()
     try:
