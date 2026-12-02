@@ -1,7 +1,8 @@
+#***THIS IS PROTOTYPE. NOT TESTED***
 from typing import Any
-
 from databricks_agent.agent.graph.state import AgentState, PartType
-
+from databricks_agent.config.settings import get_settings
+settings = get_settings()
 # Fully qualified Databricks Vector Search index. Empty skips suggestions.
 VECTOR_INDEX = ""
 

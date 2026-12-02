@@ -1,6 +1,14 @@
 import json
 
 from databricks_agent.agent.graph.state import AgentState
+from databricks_agent.config.settings import get_settings
+from openai import OpenAI
+
+settings = get_settings()
+client = OpenAI(
+  api_key=settings.databricks_token,
+  base_url=settings.databricks_llm_endpoint,
+)
 
 ANSWER_PROMPT = """
 You are a Bill of Materials assistant.
@@ -44,8 +52,6 @@ def compose_answer(state: AgentState) -> dict:
 
 
 def _from_model(state: AgentState, rows: list, omitted: int) -> str:
-    from databricks_agent.integrations.databricks.llm import create_chat_model
-
     evidence = {
         "usecase": state.get("usecase"),
         "part_number": state.get("part_number"),
@@ -54,8 +60,10 @@ def _from_model(state: AgentState, rows: list, omitted: int) -> str:
         "rows_omitted_from_prompt": omitted,
         "rows": rows,
     }
-    response = create_chat_model().invoke(
-        [
+    response = client.chat.completions.create(
+        model="system.ai.gpt-oss-120b",
+        timeout=60,
+        messages=[
             {"role": "system", "content": ANSWER_PROMPT},
             {
                 "role": "user",
@@ -67,7 +75,7 @@ def _from_model(state: AgentState, rows: list, omitted: int) -> str:
             },
         ]
     )
-    content = response.content
+    content = response.choices[0].message.content
     if isinstance(content, str):
         return content
     return json.dumps(content, default=str)
