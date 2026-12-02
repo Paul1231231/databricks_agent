@@ -11,15 +11,13 @@ FIXED_QUERIES: dict[str, str | None] = {
     "supplier_impact": "SELECT 'You run the supplier_impact testing query successfully! But you cannot read the real data due to security reasons.' AS message;",
 }
 
-from dotenv import load_dotenv
-import os
+from databricks_agent.config.settings import get_settings
 from databricks import sql
 
-load_dotenv()
-
-DATABRICKS_HOST = os.environ.get("DATABRICKS_HOST")
-DATABRICKS_HTTP_PATH = os.environ.get("DATABRICKS_HTTP_PATH")
-DATABRICKS_TOKEN = os.environ.get("DATABRICKS_TOKEN")
+settings = get_settings()
+DATABRICKS_HOST = settings.databricks_host
+DATABRICKS_HTTP_PATH = settings.databricks_http_path
+DATABRICKS_TOKEN = settings.databricks_token
 
 
 

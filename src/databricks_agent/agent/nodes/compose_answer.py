@@ -1,17 +1,13 @@
 import json
 
 from databricks_agent.agent.graph.state import AgentState
-
-from dotenv import load_dotenv
-
-load_dotenv()
-
+from databricks_agent.config.settings import get_settings
 from openai import OpenAI
-import os
 
+settings = get_settings()
 client = OpenAI(
-  api_key=os.environ.get("DATABRICKS_TOKEN"),
-  base_url=os.environ.get("DATABRICKS_LLM_ENDPOINT"),
+  api_key=settings.databricks_token,
+  base_url=settings.databricks_llm_endpoint,
 )
 
 ANSWER_PROMPT = """
@@ -56,8 +52,6 @@ def compose_answer(state: AgentState) -> dict:
 
 
 def _from_model(state: AgentState, rows: list, omitted: int) -> str:
-    from databricks_agent.integrations.databricks.llm import create_chat_model
-
     evidence = {
         "usecase": state.get("usecase"),
         "part_number": state.get("part_number"),

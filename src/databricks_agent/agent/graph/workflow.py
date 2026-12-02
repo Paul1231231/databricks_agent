@@ -58,6 +58,9 @@ def build_workflow(skip_check_typo: bool = False):
     if skip_check_typo:
         builder.add_edge(START, "identify_part")
         builder.add_edge("identify_part", "match_usecase")
+        builder.add_edge("match_usecase", "run_fixed_query")
+        builder.add_edge("run_fixed_query", "compose_answer")
+        builder.add_edge("compose_answer", END)
     else:
         builder.add_edge(START, "identify_part")
 
@@ -94,9 +97,7 @@ def build_workflow(skip_check_typo: bool = False):
                 "compose_answer": "compose_answer",
             },
         )
-    builder.add_edge("match_usecase", "run_fixed_query")
-    builder.add_edge("run_fixed_query", "compose_answer")
-    builder.add_edge("compose_answer", END)
+
 
     return builder.compile()
 

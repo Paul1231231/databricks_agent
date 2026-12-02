@@ -2,32 +2,36 @@ import re
 
 from databricks_agent.agent.graph.state import AgentState, PartType
 from databricks_agent.config.settings import get_settings
-from databricks_agent.integrations.databricks.sql_client import DatabricksSQLClient
+from databricks import sql
+
+
+#***THIS IS JUST A PROTOTYPE. IT IS NOT TESTED***
+
 
 # Change these three names to the item master in the warehouse.
-ITEM_TABLE = "scm_dev.playground_area.bom_synthetic_powerbi"
-ITEM_ID_COLUMN = "item_id"
-ITEM_TYPE_COLUMN = "item_type"
+ASSEMBLY_FACT_TABLE = "<paste you assembly table here>"
+COMPONENT_FACT_TABLE = "<paste you component table here>"
+MODEL_FACT_TABLE = "<paste you model table here>"
 
-_TYPE_BY_VALUE = {
-    "assembly": "assembly",
-    "component": "component",
-    "model": "model",
-}
 
-_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def check_part_exists(state: AgentState) -> dict:
     part_number = state.get("part_number")
+    part_type = state.get("part_type")
     if not part_number:
         return {
             "part_exists": False,
             "error": "No part number to look up.",
         }
+    if not part_type:
+        return {
+            "part_exists": False,
+            "error": "No part type to look up.",
+        }
 
     try:
-        found = lookup_part(part_number)
+        found = lookup_part(part_number, part_type)
     except Exception as exc:  # noqa: BLE001 — lookup failures become an answer
         return {
             "part_exists": False,
@@ -40,78 +44,57 @@ def check_part_exists(state: AgentState) -> dict:
             "error": None,
         }
 
-    if len(found) > 1:
-        listed = ", ".join(found)
+    if found:
         return {
-            "part_exists": False,
-            "error": (
-                f"{part_number} matches more than one part type: {listed}."
-            ),
+            "part_exists": True,
+            "error": None,
         }
 
-    return {
-        "part_exists": True,
-        "part_type": found[0],
-        "error": None,
-    }
 
-
-def lookup_part(part_number: str) -> list[PartType] | None:
+def lookup_part(part_number: str, part_type: str) -> list[PartType] | None:
     """Return the distinct types for an exact part number, or None when it is absent.
 
     One item master is assumed: an id column and a type column. If assemblies,
     components, and models live in separate tables, this is the function to change.
     The guessed type from the model is not used here; the row decides.
     """
-    query = f"""
-        SELECT DISTINCT {_column(ITEM_TYPE_COLUMN)} AS item_type
-        FROM {_qualified(ITEM_TABLE)}
-        WHERE {_column(ITEM_ID_COLUMN)} = ?
-        LIMIT 5
+    if part_type == "assembly":
+        table = ASSEMBLY_FACT_TABLE
+    elif part_type == "component":
+        table = COMPONENT_FACT_TABLE
+    elif part_type == "model":
+        table = MODEL_FACT_TABLE
+    else:
+        raise ValueError(f"Unknown part type: {part_type}")
+    MATCH_SQL_QUERY = f"""
+    SELECT COUNT(*) as count
+    FROM {table}
+    WHERE LOWER(name) = LOWER({part_number})
     """
-    rows = DatabricksSQLClient().execute_read(
-        query=query,
-        parameters=[part_number],
+    connection = sql.connect(
+        server_hostname=get_settings().databricks_server_hostname,
+        http_path=get_settings().databricks_http_path,
+        access_token=get_settings().databricks_access_token,
     )
+    cursor = connection.cursor()
+    try:
+        cursor.execute(MATCH_SQL_QUERY)
+        rows = cursor.fetchall()
+        count = rows[0]["count"] if rows else 0
+    except Exception as e:
+        raise ValueError(f"Failed to execute query: {e}")
+    finally:
+        cursor.close()
+        connection.close()
     if not rows:
         return None
 
-    found: list[PartType] = []
-    for row in rows:
-        raw = _cell(row, "item_type")
-        if raw is None or str(raw).strip() == "":
-            raise ValueError(
-                f"{part_number} exists but {ITEM_TYPE_COLUMN} is empty."
-            )
-        part_type = _TYPE_BY_VALUE.get(str(raw).strip().casefold())
-        if part_type is None:
-            raise ValueError(
-                f"{part_number} exists but {ITEM_TYPE_COLUMN} "
-                f"{raw!r} is not assembly, component, or model."
-            )
-        if part_type not in found:
-            found.append(part_type)
-    return found
+    if isinstance(count, int):
+        if count == 0:
+            raise ValueError(f"{part_number} not found")
+        elif count > 0:
+            return part_type
+    else:
+        raise ValueError(f"Unexpected count value: {count}")
 
 
-def _qualified(table: str) -> str:
-    settings = get_settings()
-    parts = (
-        _column(settings.databricks_catalog),
-        _column(settings.databricks_schema),
-        _column(table),
-    )
-    return ".".join(f"`{part}`" for part in parts)
-
-
-def _column(name: str) -> str:
-    if not _IDENT.fullmatch(name):
-        raise ValueError(f"Unsafe SQL identifier: {name}")
-    return name
-
-
-def _cell(row: dict, column: str):
-    for key, value in row.items():
-        if str(key).casefold() == column.casefold():
-            return value
-    raise KeyError(column)

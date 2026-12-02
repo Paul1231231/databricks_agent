@@ -31,14 +31,14 @@ USECASE_DESCRIPTIONS: dict[Usecase, str] = {
 }
 
 
-from dotenv import load_dotenv
-load_dotenv()
+from databricks_agent.config.settings import get_settings
 from openai import OpenAI
 import os
 
+settings = get_settings()
 client = OpenAI(
-  api_key=os.environ.get("DATABRICKS_TOKEN"),
-  base_url=os.environ.get("DATABRICKS_LLM_ENDPOINT"),
+  api_key=settings.databricks_token,
+  base_url=settings.databricks_llm_endpoint,
 )
 
 def match_usecase(state: AgentState) -> dict:
