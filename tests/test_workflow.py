@@ -5,7 +5,7 @@ from databricks_agent.agent.graph.workflow import (
     route_after_usecase,
 )
 from databricks_agent.agent.nodes.identify_part import _span_in_question
-from databricks_agent.agent.nodes.match_usecase import match_usecase
+from databricks_agent.agent.nodes.match_usecase import UsecaseDecision, match_usecase
 from databricks_agent.agent.nodes.run_fixed_query import run_fixed_query
 
 
@@ -48,13 +48,38 @@ def test_only_an_allowed_usecase_runs_sql():
     assert blocked["error"] == "No allowed fixed query for this part."
 
 
-def test_assembly_has_no_fixed_query():
+def test_unknown_part_type_has_no_fixed_query():
     result = match_usecase(
         {
             "question": "explode it",
             "part_number": "A1",
-            "part_type": "assembly",
+            "part_type": None,
         }
     )
     assert result["usecase"] is None
-    assert "assembly" in result["error"]
+    assert "unknown part" in result["error"]
+
+
+def test_assembly_allows_bom_explosion_and_blocks_supplier_impact(monkeypatch):
+    monkeypatch.setattr(
+        "databricks_agent.agent.nodes.match_usecase._choose",
+        lambda *_args: UsecaseDecision(usecase="bom_explosion"),
+    )
+    allowed = match_usecase(
+        {
+            "question": "explode A1",
+            "part_number": "A1",
+            "part_type": "assembly",
+        }
+    )
+    assert allowed["usecase"] == "bom_explosion"
+    assert allowed["error"] is None
+
+    blocked = run_fixed_query(
+        {
+            "usecase": "supplier_impact",
+            "part_number": "A1",
+            "part_type": "assembly",
+        }
+    )
+    assert blocked["error"] == "No allowed fixed query for this part."

@@ -19,9 +19,14 @@ Usecase = Literal[
 
 # The database confirms part_type. These are the only queries that may run.
 USECASES_BY_PART_TYPE: dict[PartType, tuple[Usecase, ...]] = {
-    "model": ("bom_explosion", "customer_impact", "model_impact"),
-    "component": ("component_impact", "supplier_impact"),
-    "assembly": (),
+    "model": ("bom_explosion", "customer_impact"),
+    "assembly": ("bom_explosion", "model_impact", "customer_impact"),
+    "component": (
+        "component_impact",
+        "model_impact",
+        "supplier_impact",
+        "customer_impact",
+    ),
 }
 
 
