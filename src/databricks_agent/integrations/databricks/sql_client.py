@@ -20,20 +20,19 @@ class DatabricksSQLClient:
             server_hostname=self._server_hostname(),
             http_path=self.settings.databricks_http_path,
             access_token=self.settings.databricks_token,
-        ) as connection:
-            with connection.cursor() as cursor:
-                cursor.execute(
-                    query,
-                    parameters=parameters or [],
-                )
+        ) as connection, connection.cursor() as cursor:
+            cursor.execute(
+                query,
+                parameters=parameters or [],
+            )
 
-                columns = [column[0] for column in cursor.description]
-                rows = cursor.fetchall()
+            columns = [column[0] for column in cursor.description]
+            rows = cursor.fetchall()
 
-                return [
-                    dict(zip(columns, row, strict=True))
-                    for row in rows
-                ]
+            return [
+                dict(zip(columns, row, strict=True))
+                for row in rows
+            ]
 
     def _server_hostname(self) -> str:
         return (

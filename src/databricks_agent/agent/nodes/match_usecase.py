@@ -23,11 +23,28 @@ class UsecaseDecision(BaseModel):
 
 
 USECASE_DESCRIPTIONS: dict[Usecase, str] = {
-    "bom_explosion": "Explode the BOM for this model.",
-    "customer_impact": "Report the customer impact of this model.",
-    "model_impact": "Report the model impact of this model.",
-    "component_impact": "Report the impact of this purchased component.",
-    "supplier_impact": "Report the supplier impact of this purchased component.",
+    "bom_explosion": (
+        "Break down the Bill of Materials for a model or assembly into its child "
+        "sub-assemblies and components, including quantities and units of measure. "
+        "Use for questions about what parts belong inside a product or assembly."
+    ),
+    "model_impact": (
+        "Trace upward (where-used) to list which finished models or parent "
+        "assemblies consume this component or assembly. "
+        "Use for questions about where a part is used or which products are affected."
+    ),
+    "component_impact": (
+        "Show the operational, inventory, or engineering impact of a purchased "
+        "component across parent assemblies, open orders, or shortage exposure."
+    ),
+    "customer_impact": (
+        "Identify customers, customer orders, or shipments affected by this "
+        "model, assembly, or component."
+    ),
+    "supplier_impact": (
+        "List approved suppliers, vendor lead times, or single-source risk "
+        "for this purchased component."
+    ),
 }
 
 
