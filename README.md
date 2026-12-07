@@ -95,6 +95,7 @@ databricks_agent/
 
 ### Installation
 
+login to Databricks in terminal   # Please reference LLM.txt
 ```bash
 uv sync
 cp .env.example .env
