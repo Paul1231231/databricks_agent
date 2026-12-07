@@ -151,3 +151,21 @@ GitHub Actions ([pytest.yml](.github/workflows/pytest.yml)) automatically runs `
 - **Fuzzy Part-Number Resolution *(Prototype)***: Currently a prototype fallback; needs a connected Databricks Vector Search index (or warehouse fuzzy-matching query) for production similarity suggestions.
 - **Warehouse Queries**: Populate the parameterized `SELECT` queries in [run_fixed_query.py](src/databricks_agent/agent/nodes/run_fixed_query.py) (including multi-level recursive CTEs or Neo4j traversal for `bom_explosion` / `model_impact`) and the dashboard loaders in [app.py](app.py) for your environment's schema.
 - **Package Entrypoint**: Point the `databricks-agent` console script in [pyproject.toml](pyproject.toml) to `databricks_agent.main:main`.
+
+## AI Agent Roadmap
+
+| Phase | Description | Typical Frameworks / Tools |
+|---------|---------|---------|
+| **1. AI Assistant** | AI answers questions and generates content but cannot take actions. | ChatGPT, Microsoft Copilot, Claude, Gemini, RAG |
+| **2. AI Automation** | AI follows predefined workflows and business rules to automate repetitive tasks. | LangGraph, Copilot Studio, Power Automate, Airflow |
+| **3. Tool-Calling Agent** | AI dynamically selects and uses tools, APIs, and databases to complete user requests. | LangGraph, OpenAI Function Calling, Semantic Kernel, CrewAI |
+| **4. Autonomous Agent** | AI independently plans and executes multi-step tasks to achieve a business objective. | LangGraph, AutoGen, OpenAI Agents SDK, Semantic Kernel |
+| **5. Multi-Agent System** | Multiple specialized agents collaborate to solve complex business problems. | LangGraph Multi-Agent, AutoGen, CrewAI, Microsoft Copilot Studio |
+
+### Suggested Enterprise Adoption Path
+
+1. **AI Assistant** → Internal knowledge chatbot
+2. **AI Automation** → Fixed reporting and data extraction
+3. **Tool-Calling Agent** → Self-service business analytics
+4. **Autonomous Agent** → Investigation and recommendation workflows
+5. **Multi-Agent System** → Cross-functional business processes
