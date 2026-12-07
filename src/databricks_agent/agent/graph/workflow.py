@@ -103,5 +103,6 @@ def build_workflow(skip_check_typo: bool = False):
 
 
 workflow = build_workflow(
-    skip_check_typo=args.skip_check_typo
+    skip_check_typo=True
+    #skip_check_typo=args.skip_check_typo
 )
