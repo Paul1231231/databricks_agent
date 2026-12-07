@@ -156,9 +156,9 @@ GitHub Actions ([pytest.yml](.github/workflows/pytest.yml)) automatically runs `
 
 | Phase | Description | Typical Frameworks / Tools |
 |---------|---------|---------|
-| **1. AI Assistant** | AI answers questions and generates content but cannot take actions. | ChatGPT, Microsoft Copilot, Claude, Gemini, RAG |
-| **2. AI Automation** | AI follows predefined workflows and business rules to automate repetitive tasks. | LangGraph, Copilot Studio, Power Automate, Airflow |
-| **3. Tool-Calling Agent** | AI dynamically selects and uses tools, APIs, and databases to complete user requests. | LangGraph, OpenAI Function Calling, Semantic Kernel, CrewAI |
+| **1. AI Assistant** | AI answers questions and generates content but cannot take actions. | Microsoft Copilot,RAG |
+| **2. AI Automation** | AI follows predefined workflows and business rules to automate repetitive tasks. | LangGraph,Power Automate, Airflow |
+| **3. Tool-Calling Agent** | AI dynamically selects and uses tools, APIs, and databases to complete user requests. | LangGraph, OpenAI Function Calling, Semantic Kernel |
 | **4. Autonomous Agent** | AI independently plans and executes multi-step tasks to achieve a business objective. | LangGraph, AutoGen, OpenAI Agents SDK, Semantic Kernel |
 | **5. Multi-Agent System** | Multiple specialized agents collaborate to solve complex business problems. | LangGraph Multi-Agent, AutoGen, CrewAI, Microsoft Copilot Studio |
 
